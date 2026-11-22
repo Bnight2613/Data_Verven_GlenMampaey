@@ -327,26 +327,35 @@ def main():
                 st.write("### Hoeveel heb je er nodig?")
                 
                 project_verven = []
-                for keuze_verf in geselecteerd:
-                    # Haal de volledig_nummer uit de string
-                    volledig = keuze_verf.split("(")[-1].rstrip(")")
-                    # Vind de verf in de voorraad
+                for idx, keuze_verf in enumerate(geselecteerd):
+                    # Zoek het juiste verf-item terug via de exacte optietekst
+                    # (werkt ook als 'volledig_nummer' leeg is in de data).
+                    verf = None
                     for p in paints:
-                        if p['volledig_nummer'] == volledig:
-                            nodig = st.number_input(
-                                f"{p['kleurnaam']} ({p['volledig_nummer']})",
-                                min_value=1,
-                                value=1,
-                                key=volledig
-                            )
-                            project_verven.append({
-                                'kleurnaam': p['kleurnaam'],
-                                'volledig_nummer': volledig,
-                                'reeks': p['reeks'],
-                                'aantal_nodig': nodig,
-                                'in_voorraad': p['aantal']
-                            })
+                        if f"{p['kleurnaam']} ({p['volledig_nummer']})" == keuze_verf:
+                            verf = p
                             break
+                    if verf is None:
+                        continue
+
+                    # Unieke, niet-lege key per widget.
+                    # Voorkomt de Streamlit "empty/duplicate key" fout die ontstond
+                    # doordat 'volledig_nummer' leeg was (key="").
+                    key = ("nodig_" + str(idx) + "_" +
+                           str(verf['volledig_nummer'] or verf['kleurnaam']).replace(" ", "_"))
+                    nodig = st.number_input(
+                        f"{verf['kleurnaam']} ({verf['volledig_nummer']})",
+                        min_value=1,
+                        value=1,
+                        key=key
+                    )
+                    project_verven.append({
+                        'kleurnaam': verf['kleurnaam'],
+                        'volledig_nummer': verf['volledig_nummer'],
+                        'reeks': verf['reeks'],
+                        'aantal_nodig': nodig,
+                        'in_voorraad': verf['aantal']
+                    })
                 
                 # Genereer bestellijst
                 if st.button("Bereken bestellijst"):
